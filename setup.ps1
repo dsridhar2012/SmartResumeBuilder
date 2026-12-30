@@ -1,0 +1,9 @@
+$ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot
+Set-Location frontend
+npm install
+Set-Location ../backend
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
