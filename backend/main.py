@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from fastapi import FastAPI, File, UploadFile, HTTPException
@@ -63,6 +64,27 @@ async def import_resume(file: UploadFile = File(...)):
             text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
         elif suffix in {".txt", ".md", ".html"}:
             text = content.decode("utf-8", errors="replace")
+        elif suffix in {".doc", ".rtf", ".odt"}:
+            soffice = shutil.which("soffice") or shutil.which("libreoffice")
+            if not soffice:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"{suffix} extraction requires LibreOffice. Install LibreOffice and try again.",
+                )
+            convert_dir = Path(temp_dir) / "converted"
+            convert_dir.mkdir()
+            subprocess.run(
+                [soffice, "--headless", "--convert-to", "docx", "--outdir", str(convert_dir), str(path)],
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
+            converted = next(convert_dir.glob("*.docx"), None)
+            if not converted:
+                raise HTTPException(status_code=422, detail=f"LibreOffice could not convert {suffix}.")
+            from docx import Document
+            doc = Document(converted)
+            text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
         elif suffix == ".json":
             try:
                 import json

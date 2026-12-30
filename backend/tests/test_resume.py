@@ -5,7 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from backend.models.resume import Resume
-from backend.services.parser import parse_command
+from backend.services.parser import parse_command, deterministic_resume
 from backend.services.pages_handler import convert_pages
 from backend.services.exporter import resume_to_docx
 
@@ -50,3 +50,17 @@ def test_pages_handler_graceful_fallback(monkeypatch):
 def test_docx_exporter():
     content = resume_to_docx(valid_resume())
     assert content.startswith(b"PK")
+
+
+def test_deterministic_resume_extracts_basics_and_sections():
+    resume = deterministic_resume(
+        "Alex Morgan\nMarketing Manager\nalex@example.com\n+1 415 555 0142\n"
+        "Profile\nExperienced marketing leader.\n"
+        "Experience\nCampaign Manager — Acme\n"
+        "Skills\nStrategy, Leadership, Analytics\n"
+        "Education\nMBA — Stanford University"
+    )
+    assert resume["basics"]["name"] == "Alex Morgan"
+    assert resume["basics"]["email"] == "alex@example.com"
+    assert resume["basics"]["phone"] == "+1 415 555 0142"
+    assert resume["sections"]["skills"]["items"][0]["name"] == "Strategy"

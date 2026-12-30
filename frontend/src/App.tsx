@@ -118,13 +118,58 @@ function App() {
 
   const exportJson = () => download('resume.json', JSON.stringify(resume, null, 2), 'application/json')
   const exportHtml = () => download('resume.html', `<!doctype html><html><head><title>${resume.basics.name}</title></head><body><h1>${resume.basics.name}</h1><p>${resume.basics.summary}</p></body></html>`, 'text/html')
-  const exportMarkdown = () => {
-    const lines = [`# ${resume.basics.name}`, `## ${resume.basics.label}`, resume.basics.summary]
-    resume.meta.sectionOrder.forEach((id) => {
-      const section = resume.sections[id]
-      if (section?.enabled) lines.push(`## ${section.label}`, ...section.items.map((item) => `- ${Object.values(item).filter((value) => typeof value === 'string').join(' — ')}`))
+  const parseTextResume = (text: string) => {
+    const clean = text.replace(/<[^>]+>/g, '\n').replace(/&nbsp;/g, ' ').replace(/\r/g, '')
+    const lines = clean.split('\n').map((line) => line.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean)
+    const emailMatch = clean.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)
+    const phoneMatch = clean.match(/(?:\+\d[\d\s().-]{7,}\d|\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b)/)
+    const headingPattern = /^(profile|summary|objective|experience|work experience|employment|skills|technical skills|projects|education|certifications|languages|references)$/i
+    const sectionData: Record<string, string[]> = {}
+    let current = ''
+    lines.forEach((line) => {
+      if (headingPattern.test(line)) {
+        current = line.toLowerCase().replace(/^(work experience|employment)$/i, 'experience').replace(/^(objective|profile)$/i, 'summary').replace(/^technical skills$/i, 'skills')
+        sectionData[current] = []
+      } else if (current) {
+        sectionData[current].push(line)
+      }
     })
-    download('resume.md', lines.join('\n\n'), 'text/markdown')
+    const experienceLines = sectionData.experience || []
+    const experienceItems = experienceLines.map((line) => ({
+      role: line,
+      company: '',
+      dates: '',
+      bullets: [line],
+    }))
+    const skillLines = sectionData.skills || []
+    const skillItems = skillLines.flatMap((line) => line.split(/[,;|]/)).map((name) => ({ name: name.trim() })).filter((item) => item.name)
+    const educationLines = sectionData.education || []
+    const educationItems = educationLines.map((line) => ({ degree: line, institution: '', dates: '' }))
+    const name = lines.find((line) => line.length > 2 && line.length < 60 && !line.includes('@')) || 'Imported Resume'
+    const label = lines.find((line, index) => index > 0 && /manager|engineer|designer|developer|analyst|director|consultant|specialist/i.test(line)) || ''
+    const summary = (sectionData.summary || []).join(' ') || lines.slice(1, 5).find((line) => line.length > 40) || ''
+    const parsed = {
+      meta: {
+        creationMode: 'upload' as const,
+        theme: 'midnight-slate',
+        primaryColor: '#2563EB',
+        showIcons: true,
+        pageSize: 'A4' as const,
+        targetPages: 'auto' as const,
+        densityScale: 1,
+        sectionOrder: ['summary', 'experience', 'skills', 'education'],
+        showCertificateGalleryPage: true,
+      },
+      basics: { name, label, email: emailMatch?.[0] || '', phone: phoneMatch?.[0]?.trim() || '', location: '', summary, links: [] },
+      sections: {
+        summary: { id: 'summary', enabled: true, isCustom: false, label: 'Profile', icon: 'Sparkles', accentColor: '#4F46E5', layout: 'list' as const, items: [] },
+        experience: { id: 'experience', enabled: experienceItems.length > 0, isCustom: false, label: 'Experience', icon: 'Briefcase', accentColor: '#0D9488', layout: 'timeline' as const, items: experienceItems },
+        skills: { id: 'skills', enabled: skillItems.length > 0, isCustom: false, label: 'Skills', icon: 'Cpu', accentColor: '#7C3AED', layout: 'chips' as const, items: skillItems },
+        education: { id: 'education', enabled: educationItems.length > 0, isCustom: false, label: 'Education', icon: 'GraduationCap', accentColor: '#059669', layout: 'timeline' as const, items: educationItems },
+      },
+      certificateGallery: [],
+    }
+    return parsed
   }
 
   const handleFile = async (file: File) => {
@@ -140,7 +185,8 @@ function App() {
     }
     if (['txt', 'md', 'html'].includes(ext)) {
       const text = await file.text()
-      store.updateBasics({ summary: text.slice(0, 500) })
+      const parsed = parseTextResume(text)
+      store.setResume(ResumeSchema.parse(parsed))
       notify(`${ext.toUpperCase()} content imported`)
       finishLaunch()
       return
@@ -149,7 +195,7 @@ function App() {
     try {
       const form = new FormData()
       form.append('file', file)
-      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/import`, { method: 'POST', body: form })
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/api/import`, { method: 'POST', body: form })
       if (!response.ok) throw new Error((await response.json()).detail || 'Import failed')
       const data = await response.json()
       const parsed = ResumeSchema.parse(data.resume)
@@ -224,7 +270,6 @@ function App() {
           <button className="icon-button" onClick={() => fileInput.current?.click()} aria-label="Upload resume"><Upload size={16} /></button>
           <button className="icon-button" onClick={exportJson} aria-label="Download JSON"><FileJson size={16} /></button>
           <button className="icon-button" onClick={exportHtml} aria-label="Download HTML"><Download size={16} /></button>
-          <button className="icon-button" onClick={exportMarkdown} aria-label="Download Markdown">MD</button>
           <button className="download-button" onClick={() => window.print()}><Printer size={16} /> PDF</button>
         </div>
         <input ref={fileInput} className="hidden" type="file" accept=".pdf,.docx,.doc,.pages,.rtf,.odt,.md,.html,.txt,.json" onChange={(event) => event.target.files?.[0] && handleFile(event.target.files[0])} />
@@ -290,6 +335,42 @@ function App() {
         <section className="canvas-area">
           <div className="fit-status"><span className="status-dot" /> Fits {resume.meta.targetPages === 'auto' ? '2 pages' : `${resume.meta.targetPages} page${resume.meta.targetPages === 1 ? '' : 's'}`} cleanly</div>
           <article className={`resume-page preview-${previewVariant} ${resume.meta.pageSize.toLowerCase()}`} style={{ '--accent': previewVariant === 'two' ? '#B78C61' : resume.meta.primaryColor, '--density': resume.meta.densityScale } as React.CSSProperties}>
+            {previewVariant === 'two' && (
+              <aside className="preview-two-sidebar">
+                <div className="preview-photo" aria-label="Profile photo placeholder">
+                  <UserCircle size={70} strokeWidth={1} />
+                </div>
+                <div className="preview-side-name">{resume.basics.name}</div>
+                {resume.basics.label && <div className="preview-side-label">{resume.basics.label}</div>}
+                <div className="preview-side-block">
+                  <h3>Contact</h3>
+                  {resume.basics.phone && <span><Phone size={11} /> {resume.basics.phone}</span>}
+                  {resume.basics.email && <span><Mail size={11} /> {resume.basics.email}</span>}
+                  {resume.basics.location && <span><MapPin size={11} /> {resume.basics.location}</span>}
+                  {resume.basics.links.map((link) => <span key={link.url}>{link.label}: {link.url}</span>)}
+                </div>
+                {resume.sections.education?.enabled && (
+                  <div className="preview-side-block">
+                    <h3>Education</h3>
+                    {resume.sections.education.items.map((item, index) => (
+                      <div className="preview-side-item" key={index}>
+                        <strong>{String(item.degree || '')}</strong>
+                        <span>{String(item.institution || '')}</span>
+                        <span>{String(item.dates || '')}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {resume.sections.skills?.enabled && (
+                  <div className="preview-side-block">
+                    <h3>Skills</h3>
+                    <ul>
+                      {resume.sections.skills.items.map((item, index) => <li key={index}>{String(item.name || '')}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </aside>
+            )}
             <header className="resume-header">
               <div>
                 <h1 contentEditable suppressContentEditableWarning onBlur={(event) => store.updateBasics({ name: event.currentTarget.textContent || '' })}>{resume.basics.name}</h1>
@@ -303,6 +384,7 @@ function App() {
             </header>
 
             {visibleSections.map((id) => {
+              if (previewVariant === 'two' && (id === 'education' || id === 'skills')) return null
               const section = resume.sections[id]
               const Icon = iconMap[section.icon] || Briefcase
               return (
