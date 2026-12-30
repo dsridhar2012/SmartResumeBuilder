@@ -17,7 +17,7 @@ export interface ResumeStore {
   removeSection: (id: string) => void
   restoreSection: (id: string) => void
   reset: () => void
-  createFresh: (theme: string, primaryColor: string) => void
+  createFresh: (theme?: string, primaryColor?: string) => void
 }
 
 export const useResumeStore = create<ResumeStore>()(
@@ -33,7 +33,7 @@ export const useResumeStore = create<ResumeStore>()(
     removeSection: (id) => set((state) => ({ resume: { ...state.resume, sections: { ...state.resume.sections, [id]: { ...state.resume.sections[id], enabled: false } } } })),
     restoreSection: (id) => set((state) => ({ resume: { ...state.resume, sections: { ...state.resume.sections, [id]: { ...state.resume.sections[id], enabled: true } } } })),
     reset: () => set({ resume: sampleResume }),
-    createFresh: (theme, primaryColor) => set((state) => ({
+    createFresh: (theme = 'midnight-slate', primaryColor = '#2563EB') => set((state) => ({
       resume: {
         ...state.resume,
         meta: {

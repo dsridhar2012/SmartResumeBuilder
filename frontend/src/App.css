@@ -5,6 +5,9 @@
 .brand-mark { width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:#0f172a; color:white; font-weight:800; }
 .document-title { justify-self:center; gap:5px; font-size:13px; color:#475569; }
 .toolbar { gap:6px; }
+.preview-toggle { height:34px; display:flex; align-items:center; border:1px solid #e2e8f0; border-radius:7px; overflow:hidden; background:white; }
+.preview-toggle button { height:32px; border:0; background:white; color:#64748b; padding:0 9px; font-size:11px; }
+.preview-toggle button.active { background:#0f172a; color:white; }
 .toolbar label { font-size:11px; color:#64748b; }
 .toolbar select { height:34px; border:1px solid #e2e8f0; border-radius:7px; background:white; padding:0 8px; }
 .icon-button,.drag { width:34px; height:34px; border:1px solid #e2e8f0; border-radius:7px; background:white; color:#64748b; display:grid; place-items:center; }
@@ -112,6 +115,15 @@
 .start-option strong { color:#0f172a; font-size:18px; }.start-option > span:last-child { max-width:280px; font-size:12px; line-height:1.45; }
 .option-icon { width:52px; height:52px; border-radius:13px; background:#eff6ff; color:#2563eb; display:grid; place-items:center; margin-bottom:5px; }
 .launch-back { margin:22px auto 0; border:0; background:transparent; color:#64748b; display:block; }
+.upload-card { width:min(720px,100%); min-height:560px; }
+.upload-dropzone { width:min(560px,100%); min-height:260px; margin:20px auto 0; border:2px dashed #94a3b8; border-radius:14px; background:#f8fafc; color:#64748b; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; }
+.upload-dropzone strong { color:#0f172a; font-size:17px; }.upload-dropzone > span:last-child { font-size:12px; }
+.upload-progress { margin:18px auto 0; text-align:center; color:#2563eb; font-size:12px; }
+.resume-page.preview-two { padding:14mm 12mm 12mm 38%; }
+.resume-page.preview-two::before { content:""; position:absolute; left:0; top:0; bottom:0; width:32%; background:#fffaf4; border-right:1px solid #e8ddcf; }
+.resume-page.preview-two .resume-header { margin:0 0 10mm; }
+.resume-page.preview-two .resume-section { margin-bottom:8mm; }
+.resume-page.preview-two .certificate-gallery { margin-left:-38%; padding-left:38%; }
 @media print {
   @page { size:A4; margin:0; }
   body,.app-shell { height:auto; overflow:visible; background:white; }

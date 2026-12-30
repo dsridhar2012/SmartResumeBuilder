@@ -21,10 +21,13 @@ Open `http://localhost:5173`.
 
 The standalone app includes a realistic sample resume, localStorage saving, undo/redo, and client-side JSON, HTML, and Markdown export. Printing from the browser produces PDF. TXT, MD, HTML, and JSON uploads work locally.
 
-On first launch, the app opens a two-step start flow:
+On first launch, the app opens one upload screen:
 
-1. Choose a Modern, Executive, Creative, or Classic resume format.
-2. Choose **Start Fresh** to open a guided blank resume, or **Upload Existing Resume** to import a supported file.
+1. Choose or drag in a PDF, DOCX, Pages, RTF, ODT, TXT, MD, HTML, or JSON resume.
+2. SmartResumeBuilder extracts available content and creates two editable preview formats.
+3. Switch between **Preview 1** and **Preview 2**; the selected preview is preserved locally and used for PDF/browser printing.
+
+When reopened on the same computer, SmartResumeBuilder restores the uploaded resume, editing changes, launch state, and selected preview from local storage.
 
 ## macOS: full stack
 

@@ -17,13 +17,6 @@ const iconMap: Record<string, typeof Briefcase> = {
   Briefcase, Cpu, FolderGit2, GraduationCap, Languages, Award, Sparkles, UserCircle,
 }
 
-const resumeFormats = [
-  { id: 'midnight-slate', name: 'Modern', color: '#2563EB', description: 'Clean, balanced, and ready for any industry' },
-  { id: 'deep-teal', name: 'Executive', color: '#0F766E', description: 'Confident accents for leadership roles' },
-  { id: 'indigo-modern', name: 'Creative', color: '#4F46E5', description: 'Distinctive typography and visual rhythm' },
-  { id: 'emerald-executive', name: 'Classic', color: '#059669', description: 'Traditional structure with a refined finish' },
-]
-
 function SortableSection({ id, section, checked, onToggle, onRename }: {
   id: string; section: ResumeSection; checked: boolean; onToggle: () => void; onRename: (label: string) => void
 }) {
@@ -43,9 +36,13 @@ function SortableSection({ id, section, checked, onToggle, onRename }: {
 function App() {
   const resume = useResumeStore((state) => state.resume)
   const store = useResumeStore()
-  const [launchComplete, setLaunchComplete] = useState(() => sessionStorage.getItem('smart-resume-launch-complete') === 'true')
-  const [launchStep, setLaunchStep] = useState<'format' | 'start'>('format')
-  const [selectedFormat, setSelectedFormat] = useState('midnight-slate')
+  const [launchComplete, setLaunchComplete] = useState(() => (
+    localStorage.getItem('smart-resume-launch-complete') === 'true'
+    || sessionStorage.getItem('smart-resume-launch-complete') === 'true'
+  ))
+  const [previewVariant, setPreviewVariant] = useState<'one' | 'two'>(() => (
+    localStorage.getItem('smart-resume-preview-variant') === 'two' ? 'two' : 'one'
+  ))
   const [activeTab, setActiveTab] = useState<'command' | 'design' | 'certificates'>('command')
   const [command, setCommand] = useState('')
   const [toast, setToast] = useState('')
@@ -65,28 +62,18 @@ function App() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
+  useEffect(() => {
+    if (launchComplete) localStorage.setItem('smart-resume-launch-complete', 'true')
+  }, [launchComplete])
+
   const notify = (message: string) => {
     setToast(message)
     window.setTimeout(() => setToast(''), 2600)
   }
 
   const finishLaunch = () => {
-    sessionStorage.setItem('smart-resume-launch-complete', 'true')
+    localStorage.setItem('smart-resume-launch-complete', 'true')
     setLaunchComplete(true)
-  }
-
-  const chooseFormat = (id: string) => {
-    setSelectedFormat(id)
-  }
-
-  const startFresh = () => {
-    const format = resumeFormats.find((item) => item.id === selectedFormat) || resumeFormats[0]
-    store.createFresh(format.id, format.color)
-    finishLaunch()
-  }
-
-  const startUpload = () => {
-    fileInput.current?.click()
   }
 
   const applyOperations = (ops: PatchOperation[]) => {
@@ -176,6 +163,11 @@ function App() {
 
   const visibleSections = useMemo(() => resume.meta.sectionOrder.filter((id) => resume.sections[id]?.enabled), [resume])
 
+  const selectPreviewVariant = (variant: 'one' | 'two') => {
+    setPreviewVariant(variant)
+    localStorage.setItem('smart-resume-preview-variant', variant)
+  }
+
   if (!launchComplete) {
     return (
       <div className="launch-overlay">
@@ -186,61 +178,29 @@ function App() {
           accept=".pdf,.docx,.doc,.pages,.rtf,.odt,.md,.html,.txt,.json"
           onChange={(event) => event.target.files?.[0] && handleFile(event.target.files[0])}
         />
-        {launchStep === 'format' ? (
-          <section className="launch-card">
-            <div className="launch-brand"><div className="brand-mark">S</div><strong>SmartResumeBuilder</strong></div>
-            <div className="launch-heading">
-              <small>STEP 1 OF 2</small>
-              <h1>Choose a resume format</h1>
-              <p>Select a visual direction. You can change the theme later.</p>
-            </div>
-            <div className="format-grid">
-              {resumeFormats.map((format) => (
-                <button
-                  key={format.id}
-                  className={`format-card ${selectedFormat === format.id ? 'selected' : ''}`}
-                  onClick={() => chooseFormat(format.id)}
-                  aria-pressed={selectedFormat === format.id}
-                  style={{ '--format-color': format.color } as React.CSSProperties}
-                >
-                  <div className="format-preview" style={{ '--format-color': format.color } as React.CSSProperties}>
-                    <div className="preview-name" />
-                    <div className="preview-rule" />
-                    <div className="preview-columns"><span /><span /></div>
-                    <div className="preview-lines"><i /><i /><i /></div>
-                  </div>
-                  <div className="format-meta">
-                    <strong>{format.name}</strong>
-                    <span>{format.description}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            <button className="launch-primary" onClick={() => setLaunchStep('start')}>Continue <ChevronDown size={16} /></button>
-          </section>
-        ) : (
-          <section className="launch-card start-card">
-            <div className="launch-brand"><div className="brand-mark">S</div><strong>SmartResumeBuilder</strong></div>
-            <div className="launch-heading">
-              <small>STEP 2 OF 2</small>
-              <h1>How would you like to start?</h1>
-              <p>Build a new resume or import an existing one.</p>
-            </div>
-            <div className="start-options">
-              <button className="start-option" onClick={startFresh}>
-                <span className="option-icon"><Plus size={22} /></span>
-                <strong>Start Fresh</strong>
-                <span>Begin with a blank guided resume</span>
-              </button>
-              <button className="start-option" onClick={startUpload}>
-                <span className="option-icon"><Upload size={22} /></span>
-                <strong>Upload Existing Resume</strong>
-                <span>PDF, DOCX, Pages, RTF, ODT, TXT, MD, HTML, or JSON</span>
-              </button>
-            </div>
-            <button className="launch-back" onClick={() => setLaunchStep('format')}>Back to formats</button>
-          </section>
-        )}
+        <section className="launch-card upload-card">
+          <div className="launch-brand"><div className="brand-mark">S</div><strong>SmartResumeBuilder</strong></div>
+          <div className="launch-heading">
+            <small>UPLOAD & CREATE</small>
+            <h1>Upload your existing resume</h1>
+            <p>We will read as much as possible and create two editable formats.</p>
+          </div>
+          <button
+            className="upload-dropzone"
+            onClick={() => fileInput.current?.click()}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault()
+              const file = event.dataTransfer.files[0]
+              if (file) handleFile(file)
+            }}
+          >
+            <span className="option-icon"><Upload size={28} /></span>
+            <strong>Choose or drag a resume</strong>
+            <span>PDF, DOCX, Pages, RTF, ODT, TXT, MD, HTML, or JSON</span>
+          </button>
+          {uploading && <div className="upload-progress">Reading and creating your resume…</div>}
+        </section>
       </div>
     )
   }
@@ -251,6 +211,10 @@ function App() {
         <div className="brand"><div className="brand-mark">S</div><strong>SmartResume</strong></div>
         <div className="document-title"><span>{resume.basics.name || 'Untitled Resume'}</span><ChevronDown size={14} /></div>
         <div className="toolbar">
+          <div className="preview-toggle" aria-label="Resume preview format">
+            <button className={previewVariant === 'one' ? 'active' : ''} onClick={() => selectPreviewVariant('one')}>Preview 1</button>
+            <button className={previewVariant === 'two' ? 'active' : ''} onClick={() => selectPreviewVariant('two')}>Preview 2</button>
+          </div>
           <label>Target</label>
           <select value={String(resume.meta.targetPages)} onChange={(event) => store.updateMeta({ targetPages: event.target.value === 'auto' ? 'auto' : Number(event.target.value) as 1 | 2 | 3 })}>
             <option value="auto">Auto</option><option value="1">1 page</option><option value="2">2 pages</option><option value="3">3 pages</option>
@@ -325,7 +289,7 @@ function App() {
 
         <section className="canvas-area">
           <div className="fit-status"><span className="status-dot" /> Fits {resume.meta.targetPages === 'auto' ? '2 pages' : `${resume.meta.targetPages} page${resume.meta.targetPages === 1 ? '' : 's'}`} cleanly</div>
-          <article className={`resume-page ${resume.meta.pageSize.toLowerCase()}`} style={{ '--accent': resume.meta.primaryColor, '--density': resume.meta.densityScale } as React.CSSProperties}>
+          <article className={`resume-page preview-${previewVariant} ${resume.meta.pageSize.toLowerCase()}`} style={{ '--accent': previewVariant === 'two' ? '#B78C61' : resume.meta.primaryColor, '--density': resume.meta.densityScale } as React.CSSProperties}>
             <header className="resume-header">
               <div>
                 <h1 contentEditable suppressContentEditableWarning onBlur={(event) => store.updateBasics({ name: event.currentTarget.textContent || '' })}>{resume.basics.name}</h1>
