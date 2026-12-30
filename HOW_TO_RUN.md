@@ -21,6 +21,11 @@ Open `http://localhost:5173`.
 
 The standalone app includes a realistic sample resume, localStorage saving, undo/redo, and client-side JSON, HTML, and Markdown export. Printing from the browser produces PDF. TXT, MD, HTML, and JSON uploads work locally.
 
+On first launch, the app opens a two-step start flow:
+
+1. Choose a Modern, Executive, Creative, or Classic resume format.
+2. Choose **Start Fresh** to open a guided blank resume, or **Upload Existing Resume** to import a supported file.
+
 ## macOS: full stack
 
 For a one-click desktop launch after cloning:

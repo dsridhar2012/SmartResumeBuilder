@@ -17,6 +17,7 @@ export interface ResumeStore {
   removeSection: (id: string) => void
   restoreSection: (id: string) => void
   reset: () => void
+  createFresh: (theme: string, primaryColor: string) => void
 }
 
 export const useResumeStore = create<ResumeStore>()(
@@ -32,6 +33,25 @@ export const useResumeStore = create<ResumeStore>()(
     removeSection: (id) => set((state) => ({ resume: { ...state.resume, sections: { ...state.resume.sections, [id]: { ...state.resume.sections[id], enabled: false } } } })),
     restoreSection: (id) => set((state) => ({ resume: { ...state.resume, sections: { ...state.resume.sections, [id]: { ...state.resume.sections[id], enabled: true } } } })),
     reset: () => set({ resume: sampleResume }),
+    createFresh: (theme, primaryColor) => set((state) => ({
+      resume: {
+        ...state.resume,
+        meta: {
+          ...state.resume.meta,
+          creationMode: 'fresh',
+          theme,
+          primaryColor,
+          sectionOrder: ['summary', 'experience', 'skills', 'projects', 'education', 'certifications', 'languages'],
+        },
+        basics: { name: '', label: '', email: '', phone: '', location: '', summary: '', links: [] },
+        sections: Object.fromEntries(
+          state.resume.meta.sectionOrder
+            .filter((id) => state.resume.sections[id])
+            .map((id) => [id, { ...state.resume.sections[id], items: [] }]),
+        ),
+        certificateGallery: [],
+      },
+    })),
   })),
 )
 

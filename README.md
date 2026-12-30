@@ -6,6 +6,7 @@ A polished, cross-platform resume editor with a live A4/Letter canvas, guided ed
 
 ## Features
 
+- Two-step startup: choose a resume format, then start fresh or upload an existing resume
 - Standalone React editor with sample resume and localStorage auto-save
 - Canonical Zod/Pydantic resume schema
 - Drag-and-drop section ordering and direct preview editing

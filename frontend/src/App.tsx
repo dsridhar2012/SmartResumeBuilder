@@ -17,6 +17,13 @@ const iconMap: Record<string, typeof Briefcase> = {
   Briefcase, Cpu, FolderGit2, GraduationCap, Languages, Award, Sparkles, UserCircle,
 }
 
+const resumeFormats = [
+  { id: 'midnight-slate', name: 'Modern', color: '#2563EB', description: 'Clean, balanced, and ready for any industry' },
+  { id: 'deep-teal', name: 'Executive', color: '#0F766E', description: 'Confident accents for leadership roles' },
+  { id: 'indigo-modern', name: 'Creative', color: '#4F46E5', description: 'Distinctive typography and visual rhythm' },
+  { id: 'emerald-executive', name: 'Classic', color: '#059669', description: 'Traditional structure with a refined finish' },
+]
+
 function SortableSection({ id, section, checked, onToggle, onRename }: {
   id: string; section: ResumeSection; checked: boolean; onToggle: () => void; onRename: (label: string) => void
 }) {
@@ -36,6 +43,9 @@ function SortableSection({ id, section, checked, onToggle, onRename }: {
 function App() {
   const resume = useResumeStore((state) => state.resume)
   const store = useResumeStore()
+  const [launchComplete, setLaunchComplete] = useState(() => sessionStorage.getItem('smart-resume-launch-complete') === 'true')
+  const [launchStep, setLaunchStep] = useState<'format' | 'start'>('format')
+  const [selectedFormat, setSelectedFormat] = useState('midnight-slate')
   const [activeTab, setActiveTab] = useState<'command' | 'design' | 'certificates'>('command')
   const [command, setCommand] = useState('')
   const [toast, setToast] = useState('')
@@ -58,6 +68,25 @@ function App() {
   const notify = (message: string) => {
     setToast(message)
     window.setTimeout(() => setToast(''), 2600)
+  }
+
+  const finishLaunch = () => {
+    sessionStorage.setItem('smart-resume-launch-complete', 'true')
+    setLaunchComplete(true)
+  }
+
+  const chooseFormat = (id: string) => {
+    setSelectedFormat(id)
+  }
+
+  const startFresh = () => {
+    const format = resumeFormats.find((item) => item.id === selectedFormat) || resumeFormats[0]
+    store.createFresh(format.id, format.color)
+    finishLaunch()
+  }
+
+  const startUpload = () => {
+    fileInput.current?.click()
   }
 
   const applyOperations = (ops: PatchOperation[]) => {
@@ -118,6 +147,7 @@ function App() {
         const parsed = ResumeSchema.parse(JSON.parse(await file.text()))
         store.setResume(parsed)
         notify('JSON resume imported')
+        finishLaunch()
       } catch { notify('Could not validate this resume JSON') }
       return
     }
@@ -125,6 +155,7 @@ function App() {
       const text = await file.text()
       store.updateBasics({ summary: text.slice(0, 500) })
       notify(`${ext.toUpperCase()} content imported`)
+      finishLaunch()
       return
     }
     setUploading(true)
@@ -137,12 +168,82 @@ function App() {
       const parsed = ResumeSchema.parse(data.resume)
       store.setResume(parsed)
       notify('Resume parsed successfully')
+      finishLaunch()
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Backend unavailable')
     } finally { setUploading(false) }
   }
 
   const visibleSections = useMemo(() => resume.meta.sectionOrder.filter((id) => resume.sections[id]?.enabled), [resume])
+
+  if (!launchComplete) {
+    return (
+      <div className="launch-overlay">
+        <input
+          ref={fileInput}
+          className="hidden"
+          type="file"
+          accept=".pdf,.docx,.doc,.pages,.rtf,.odt,.md,.html,.txt,.json"
+          onChange={(event) => event.target.files?.[0] && handleFile(event.target.files[0])}
+        />
+        {launchStep === 'format' ? (
+          <section className="launch-card">
+            <div className="launch-brand"><div className="brand-mark">S</div><strong>SmartResumeBuilder</strong></div>
+            <div className="launch-heading">
+              <small>STEP 1 OF 2</small>
+              <h1>Choose a resume format</h1>
+              <p>Select a visual direction. You can change the theme later.</p>
+            </div>
+            <div className="format-grid">
+              {resumeFormats.map((format) => (
+                <button
+                  key={format.id}
+                  className={`format-card ${selectedFormat === format.id ? 'selected' : ''}`}
+                  onClick={() => chooseFormat(format.id)}
+                  aria-pressed={selectedFormat === format.id}
+                  style={{ '--format-color': format.color } as React.CSSProperties}
+                >
+                  <div className="format-preview" style={{ '--format-color': format.color } as React.CSSProperties}>
+                    <div className="preview-name" />
+                    <div className="preview-rule" />
+                    <div className="preview-columns"><span /><span /></div>
+                    <div className="preview-lines"><i /><i /><i /></div>
+                  </div>
+                  <div className="format-meta">
+                    <strong>{format.name}</strong>
+                    <span>{format.description}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <button className="launch-primary" onClick={() => setLaunchStep('start')}>Continue <ChevronDown size={16} /></button>
+          </section>
+        ) : (
+          <section className="launch-card start-card">
+            <div className="launch-brand"><div className="brand-mark">S</div><strong>SmartResumeBuilder</strong></div>
+            <div className="launch-heading">
+              <small>STEP 2 OF 2</small>
+              <h1>How would you like to start?</h1>
+              <p>Build a new resume or import an existing one.</p>
+            </div>
+            <div className="start-options">
+              <button className="start-option" onClick={startFresh}>
+                <span className="option-icon"><Plus size={22} /></span>
+                <strong>Start Fresh</strong>
+                <span>Begin with a blank guided resume</span>
+              </button>
+              <button className="start-option" onClick={startUpload}>
+                <span className="option-icon"><Upload size={22} /></span>
+                <strong>Upload Existing Resume</strong>
+                <span>PDF, DOCX, Pages, RTF, ODT, TXT, MD, HTML, or JSON</span>
+              </button>
+            </div>
+            <button className="launch-back" onClick={() => setLaunchStep('format')}>Back to formats</button>
+          </section>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">
