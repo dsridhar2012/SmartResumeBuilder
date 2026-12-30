@@ -11,7 +11,7 @@
 ## Clone and standalone frontend (all platforms)
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/dsridhar2012/SmartResumeBuilder
 cd SmartResumeBuilder/frontend
 npm install
 npm run dev
@@ -22,6 +22,16 @@ Open `http://localhost:5173`.
 The standalone app includes a realistic sample resume, localStorage saving, undo/redo, and client-side JSON, HTML, and Markdown export. Printing from the browser produces PDF. TXT, MD, HTML, and JSON uploads work locally.
 
 ## macOS: full stack
+
+For a one-click desktop launch after cloning:
+
+```bash
+cd SmartResumeBuilder
+chmod +x launch-macos.sh
+./launch-macos.sh
+```
+
+The launcher starts the backend and frontend, waits for them to become ready, and opens `http://127.0.0.1:5173/` in the default browser.
 
 ```bash
 git clone <repository-url>
